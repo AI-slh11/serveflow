@@ -1,0 +1,52 @@
+# ServeFlow
+
+Mobile-first restaurant service board built with Next.js, TypeScript, Tailwind CSS and Supabase. The operational schema includes extension points for rooms and accounting in later phases.
+
+## Setup
+
+1. Install Node.js 20+ and npm, then run `npm install`.
+2. Create a free project at [supabase.com](https://supabase.com), copy its project URL and anon key into `.env.local` using `.env.example` as a guide.
+3. In Supabase SQL Editor, run `supabase/migrations/202610260001_initial_schema.sql`.
+4. Run `supabase/seed.sql` to add 3 sections, 12 tables, categories, and Kerala menu items in English, Malayalam, and Tamil.
+5. For demo logins, set the service role key only in your local environment and run `node scripts/seed-users.mjs`. Demo accounts use `{role}@serveflow.local` and `SEED_PASSWORD`; change those credentials before use.
+6. Run `npm run dev` and open `http://localhost:3000/en`.
+
+## Roles and security
+
+Roles are stored in `profiles` and checked by Postgres RLS policies. Waiter role policies do not grant access to the dashboard's revenue or audit data. Audit entries are append-only, and order item status changes create status history rows. Use Supabase Auth invitations for production staff; never send the service role key to a browser.
+
+## Deploy to Vercel
+
+Import the Git repository into Vercel, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the project environment, deploy, then set the production URL in Supabase Auth's allowed redirect URLs. Apply database migrations before the deployment is used.
+
+## Install the PWA
+
+Open the deployed site in a supported mobile browser and choose **Install app** / **Add to Home Screen**. The manifest and icon are included. Offline operation is being extended through the local IndexedDB action queue; server sync handlers and complete conflict reconciliation remain to be integrated before relying on offline writes.
+
+## Add a language
+
+Add a JSON catalog under `messages/`, add the locale to `src/middleware.ts` and `src/app/[locale]/layout.tsx`, then translate every key in `messages/en.json`. Keep visible UI copy in catalogs.
+
+## Phase 1 scope notes
+
+The live floor, order lists, kitchen ticket actions, task acceptance/completion, menu availability, billing records, staff roster, and audit list are backed by Supabase. Creating staff requires Supabase Auth admin invitations; the staff button is a visual entry point and does not yet call an admin API. Order creation, bill calculation/issuance, guest ordering, settings-based discount approvals, uploads, and full offline replay need their dedicated secure server actions before production rollout. RLS and seed users are supplied as a foundation; apply and review policies in a Supabase project before handling customer data.
+
+## Phase 2: rooms, stays and cash
+
+Apply `supabase/migrations/202610260002_rooms_bookings_cash.sql` after the Phase 1 migration. It adds room types and inventory, weekday/weekend/seasonal rates, bookings with a database exclusion constraint against double assignment, booking advances, guest booking requests, folio charges and GST folio invoices, expenses, cash closings, email event records, cancellation refund calculation, and a cash expectation RPC. The room and booking request seed adds six rooms across two types and rate examples.
+
+Front desk users can use the **Bookings**, **Rooms**, and **Guest folio** screens. Owner, manager, and accountant users can access cash close and expenses according to their RLS policy. Housekeeping receives room turnover tasks when a booking checks out and can complete cleaning tasks as the assigned staff member. Guest booking requests use `/{locale}/stay`; the front desk confirms by creating a booking. The existing public table ordering route remains `/{locale}/g/{table-qr-token}`.
+
+Booking confirmation, cancellation, and folio receipt templates are provided in English, Malayalam, and Tamil under `messages/emails`. To send messages, set `RESEND_API_KEY` and a verified sender in `EMAIL_FROM`; the server endpoint authenticates staff roles before using the Resend API. Sending remains disabled until those values are configured. See [Resend's email API](https://resend.com/features/email-api) for sender setup.
+
+Phase 2 calculation tests cover seasonal/weekend rate selection, refund tiers, cash reconciliation, GST split, and order status transitions. Apply both migrations to a disposable Supabase project and exercise booking/check-in/check-out and role RLS manually before using live guest data. Room creation and booking workflows rely on Supabase being configured.
+
+Cancellation thresholds are stored in `settings.cancellation_rules` (`full_refund_days`, `partial_refund_days`, `partial_refund_percent`, and `late_refund_percent`) and can be changed by an owner or manager in Supabase. The system calculates the refundable amount and records it in the cancellation reason; the refund itself is a manual payment action because ServeFlow does not connect to a payment gateway. Email delivery also requires a configured Resend key and sender domain.
+
+## Phase 3: inventory, workforce and guest operations
+
+Apply `supabase/migrations/202610260003_inventory_staff_guests_reports.sql` after the Phase 2 migration, then run the updated `supabase/seed.sql`. Inventory uses stock units and dated batches; serving a recipe deducts the oldest unexpired lots first (FEFO), tracks wastage, records supplier price history, and blocks dishes whose key ingredients run out. The Inventory, Recipes, and Suppliers screens cover stock, recipe costs/margins, purchase orders, receiving, and alerts.
+
+Staff can record attendance and view shifts; managers/accountants can schedule shifts, calculate payroll from attendance and role rates, and distribute tip pools by hours worked. Guest profiles include preferences, visit counts, loyalty points and coupons. Credit accounts keep a charge/payment ledger. Managers review guest feedback; feedback links are created on bill payment and booking checkout and submitted at `/{locale}/feedback/{token}`. Reports support date ranges and CSV download; use the browser print dialog to save a PDF.
+
+Phase 3 tables have role-based RLS and row audit triggers. The `report_summary` RPC limits access to owner, manager, and accountant roles. Inventory and stock consumption are database-triggered. Use a disposable Supabase project to apply the full migration chain and validate role policies, stock deduction, receiving, payroll, guest billing and feedback links before production. CSV exports are generated in the browser; PDF export uses print-to-PDF. Configure unit conversions for each recipe unit and keep recipe quantities in the selected ingredient unit unless the matching conversion is seeded.
