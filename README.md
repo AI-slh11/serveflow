@@ -6,7 +6,7 @@ Mobile-first restaurant service board built with Next.js, TypeScript, Tailwind C
 
 1. Install Node.js 20+ and npm, then run `npm install`.
 2. Create a free project at [supabase.com](https://supabase.com), copy its project URL and anon key into `.env.local` using `.env.example` as a guide.
-3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, including `202610280003_public_menu_orders.sql`.
+3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, including `202610280004_automatic_order_billing_profile_access.sql`.
 4. Run `supabase/seed.sql` to add 3 sections, 12 tables, categories, and Kerala menu items in English, Malayalam, and Tamil.
 5. For demo logins, set the service role key only in your local environment and run `node scripts/seed-users.mjs`. Demo accounts use `{role}@serveflow.local` and `SEED_PASSWORD`; change those credentials before use.
 6. Run `npm run dev` and open `http://localhost:3000/en` for the public menu and online ordering.
@@ -30,7 +30,7 @@ Add a JSON catalog under `messages/`, add the locale to `src/middleware.ts` and 
 
 ## Phase 1 scope notes
 
-The live floor, order lists, staff account creation, table order creation, kitchen ticket actions, task acceptance/completion, menu availability, billing records, staff roster, and audit list are backed by Supabase. Order creation writes its order and lines transactionally through `create_staff_order`; billing issuance, settings-based discount approvals, uploads, and full offline replay still need dedicated secure server actions before production rollout. RLS and seed users are supplied as a foundation; apply and review policies in a Supabase project before handling customer data.
+The live floor, order lists, staff account creation, table order creation, kitchen ticket actions, task acceptance/completion, menu availability, billing records, staff roster, and audit list are backed by Supabase. Order creation writes its order and lines transactionally through `create_staff_order`; automatic GST bill creation and payment posting are handled by database triggers and a role-checked payment RPC; settings-based discount approvals, uploads, and full offline replay still need dedicated secure server actions before production rollout. RLS and seed users are supplied as a foundation; apply and review policies in a Supabase project before handling customer data.
 
 Owners and managers use **Staff → Add staff** to set a staff member's email, password, language, and role. The staff member signs into the same app with those credentials and is routed to the sections allowed for that role. Waiters can create table orders from **Orders → New order**; those orders appear in Kitchen. Housekeeping staff can accept and complete cleaning/maintenance tasks in **Tasks**. Apply `202610280001_staff_accounts_and_orders.sql` before using these workflows. Ensure `SUPABASE_SERVICE_ROLE_KEY` is present for Production and Preview in Vercel, then redeploy.
 
@@ -59,3 +59,8 @@ Phase 3 tables have role-based RLS and row audit triggers. The `report_summary` 
 ## Public menu and online orders
 
 The public guest site is available at `/{locale}` (for example, `/en`, `/ml`, or `/ta`). It displays available dishes and accepts pickup orders without requiring a guest account or table QR. Orders are recorded in the kitchen queue with the guest's contact details in the order notes. Owners and managers sign in at `/{locale}/dashboard`; in **Menu** they can add and edit dishes, multilingual names, descriptions, prices, GST, categories, and availability. Stock-blocked dishes remain hidden until key ingredients are replenished. Apply `supabase/migrations/202610280003_public_menu_orders.sql` after the existing migrations to enable public menu reading and ordering.
+
+
+## Automatic order bills
+
+Each waiter table order and public online order automatically gets a single GST bill with item snapshots and an invoice number. The **Billing** screen shows items, CGST/SGST, payments and the remaining balance; authorized staff can record full or partial cash, UPI or card payments. Room-service orders linked to a booking are added to the guest folio at check-out instead of creating a second bill. Apply 202610280004_automatic_order_billing_profile_access.sql after the earlier migrations; it also grants signed-in users a self-only staff-profile lookup used during sign-in.
