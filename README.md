@@ -6,10 +6,11 @@ Mobile-first restaurant service board built with Next.js, TypeScript, Tailwind C
 
 1. Install Node.js 20+ and npm, then run `npm install`.
 2. Create a free project at [supabase.com](https://supabase.com), copy its project URL and anon key into `.env.local` using `.env.example` as a guide.
-3. In Supabase SQL Editor, run the migrations in `supabase/migrations` in date order, including `202610280001_staff_accounts_and_orders.sql`.
+3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, including `202610280003_public_menu_orders.sql`.
 4. Run `supabase/seed.sql` to add 3 sections, 12 tables, categories, and Kerala menu items in English, Malayalam, and Tamil.
 5. For demo logins, set the service role key only in your local environment and run `node scripts/seed-users.mjs`. Demo accounts use `{role}@serveflow.local` and `SEED_PASSWORD`; change those credentials before use.
-6. Run `npm run dev` and open `http://localhost:3000/en`.
+6. Run `npm run dev` and open `http://localhost:3000/en` for the public menu and online ordering.
+7. Open `http://localhost:3000/en/dashboard` for the owner and staff workspace.
 
 ## Roles and security
 
@@ -39,7 +40,7 @@ Owners and managers can also choose **Staff → Create sign-up link** to generat
 
 Apply `supabase/migrations/202610260002_rooms_bookings_cash.sql` after the Phase 1 migration. It adds room types and inventory, weekday/weekend/seasonal rates, bookings with a database exclusion constraint against double assignment, booking advances, guest booking requests, folio charges and GST folio invoices, expenses, cash closings, email event records, cancellation refund calculation, and a cash expectation RPC. The room and booking request seed adds six rooms across two types and rate examples.
 
-Front desk users can use the **Bookings**, **Rooms**, and **Guest folio** screens. Owner, manager, and accountant users can access cash close and expenses according to their RLS policy. Housekeeping receives room turnover tasks when a booking checks out and can complete cleaning tasks as the assigned staff member. Guest booking requests use `/{locale}/stay`; the front desk confirms by creating a booking. The existing public table ordering route remains `/{locale}/g/{table-qr-token}`.
+Front desk users can use the **Bookings**, **Rooms**, and **Guest folio** screens. Owner, manager, and accountant users can access cash close and expenses according to their RLS policy. Housekeeping receives room turnover tasks when a booking checks out and can complete cleaning tasks as the assigned staff member. Guest booking requests use `/{locale}/stay`; the front desk confirms by creating a booking. The existing public table ordering route remains `/{locale}/g/{table-qr-token}`. The staff workspace is at `/{locale}/dashboard`.
 
 Booking confirmation, cancellation, and folio receipt templates are provided in English, Malayalam, and Tamil under `messages/emails`. To send messages, set `RESEND_API_KEY` and a verified sender in `EMAIL_FROM`; the server endpoint authenticates staff roles before using the Resend API. Sending remains disabled until those values are configured. See [Resend's email API](https://resend.com/features/email-api) for sender setup.
 
@@ -54,3 +55,7 @@ Apply `supabase/migrations/202610260003_inventory_staff_guests_reports.sql` afte
 Staff can record attendance and view shifts; managers/accountants can schedule shifts, calculate payroll from attendance and role rates, and distribute tip pools by hours worked. Guest profiles include preferences, visit counts, loyalty points and coupons. Credit accounts keep a charge/payment ledger. Managers review guest feedback; feedback links are created on bill payment and booking checkout and submitted at `/{locale}/feedback/{token}`. Reports support date ranges and CSV download; use the browser print dialog to save a PDF.
 
 Phase 3 tables have role-based RLS and row audit triggers. The `report_summary` RPC limits access to owner, manager, and accountant roles. Inventory and stock consumption are database-triggered. Use a disposable Supabase project to apply the full migration chain and validate role policies, stock deduction, receiving, payroll, guest billing and feedback links before production. CSV exports are generated in the browser; PDF export uses print-to-PDF. Configure unit conversions for each recipe unit and keep recipe quantities in the selected ingredient unit unless the matching conversion is seeded.
+
+## Public menu and online orders
+
+The public guest site is available at `/{locale}` (for example, `/en`, `/ml`, or `/ta`). It displays available dishes and accepts pickup orders without requiring a guest account or table QR. Orders are recorded in the kitchen queue with the guest's contact details in the order notes. Owners and managers sign in at `/{locale}/dashboard`; in **Menu** they can add and edit dishes, multilingual names, descriptions, prices, GST, categories, and availability. Stock-blocked dishes remain hidden until key ingredients are replenished. Apply `supabase/migrations/202610280003_public_menu_orders.sql` after the existing migrations to enable public menu reading and ordering.
