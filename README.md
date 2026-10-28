@@ -6,7 +6,7 @@ Mobile-first restaurant service board built with Next.js, TypeScript, Tailwind C
 
 1. Install Node.js 20+ and npm, then run `npm install`.
 2. Create a free project at [supabase.com](https://supabase.com), copy its project URL and anon key into `.env.local` using `.env.example` as a guide.
-3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, through `202610290007_staff_task_creation.sql`.
+3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, through `202610290008_owner_settings_portal.sql`.
 4. Run `supabase/seed.sql` to add 3 sections, 12 tables, categories, and Kerala menu items in English, Malayalam, and Tamil.
 5. For demo logins, set the service role key only in your local environment and run `node scripts/seed-users.mjs`. Demo accounts use `{role}@serveflow.local` and `SEED_PASSWORD`; change those credentials before use.
 6. Run `npm run dev` and open `http://localhost:3000/en` for the public menu and online ordering.
@@ -72,3 +72,5 @@ Waiters can add tables with a name/code, section and capacity from **Floor → A
 ## Staff task raising
 
 Every staff role can open **Tasks → Add task** to raise a general team request, a table task, or (for owner, manager, housekeeping, and front desk) a room task. Tasks begin unassigned and raised; a staff member accepts to take ownership, then completes it. Housekeeping room-cleaning tasks can mark the selected room clean on completion. Task changes are recorded by the existing audit trigger. Apply `supabase/migrations/202610290007_staff_task_creation.sql` after `202610290006_harden_inventory_billing_operations.sql` to enable task creation and workflow updates for all staff roles.
+
+Owners and managers can use the in-app **Settings** section to change discount approval limits, booking cancellation refund rules, inventory alert thresholds, and the GSTIN used on room folio invoices. These values are stored in the settings table and audited. Apply `supabase/migrations/202610290008_owner_settings_portal.sql` after migration 007. Provider account ownership, domains, hosting, provider billing, account recovery, and secret API keys remain provider-level controls; do not store provider credentials in the restaurant settings table.
