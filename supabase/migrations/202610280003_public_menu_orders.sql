@@ -102,7 +102,7 @@ begin
     insert into public.order_items(
       order_id, menu_item_id, quantity, unit_price, gst_rate, status, created_by
     ) values (
-      order_id, item.id, quantity, item.price, item.gst_rate, 'taken', null
+      order_id, item.id, quantity, item.price, item.gst_rate, 'sent', null
     );
   end loop;
 
