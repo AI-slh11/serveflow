@@ -6,18 +6,18 @@ Mobile-first restaurant service board built with Next.js, TypeScript, Tailwind C
 
 1. Install Node.js 20+ and npm, then run `npm install`.
 2. Create a free project at [supabase.com](https://supabase.com), copy its project URL and anon key into `.env.local` using `.env.example` as a guide.
-3. In Supabase SQL Editor, run `supabase/migrations/202610260001_initial_schema.sql`.
+3. In Supabase SQL Editor, run the migrations in `supabase/migrations` in date order, including `202610280001_staff_accounts_and_orders.sql`.
 4. Run `supabase/seed.sql` to add 3 sections, 12 tables, categories, and Kerala menu items in English, Malayalam, and Tamil.
 5. For demo logins, set the service role key only in your local environment and run `node scripts/seed-users.mjs`. Demo accounts use `{role}@serveflow.local` and `SEED_PASSWORD`; change those credentials before use.
 6. Run `npm run dev` and open `http://localhost:3000/en`.
 
 ## Roles and security
 
-Roles are stored in `profiles` and checked by Postgres RLS policies. Waiter role policies do not grant access to the dashboard's revenue or audit data. Audit entries are append-only, and order item status changes create status history rows. Use Supabase Auth invitations for production staff; never send the service role key to a browser.
+Roles are stored in `profiles` and checked by Postgres RLS policies. Waiter role policies do not grant access to the dashboard's revenue or audit data. Audit entries are append-only, and order item status changes create status history rows. Owners and managers can create staff credentials from **Staff → Add staff**. Staff are created in Supabase Auth and assigned their selected portal role immediately. `SUPABASE_SERVICE_ROLE_KEY` is required only by the authenticated server endpoint and must be configured as a server-only Vercel environment variable (never `NEXT_PUBLIC_*` and never sent to the browser).
 
 ## Deploy to Vercel
 
-Import the Git repository into Vercel, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the project environment, deploy, then set the production URL in Supabase Auth's allowed redirect URLs. Apply database migrations before the deployment is used.
+Import the Git repository into Vercel, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and server-only `SUPABASE_SERVICE_ROLE_KEY` to the project environment, deploy, then set the production URL in Supabase Auth's allowed redirect URLs. Apply database migrations before the deployment is used.
 
 ## Install the PWA
 
@@ -29,7 +29,9 @@ Add a JSON catalog under `messages/`, add the locale to `src/middleware.ts` and 
 
 ## Phase 1 scope notes
 
-The live floor, order lists, kitchen ticket actions, task acceptance/completion, menu availability, billing records, staff roster, and audit list are backed by Supabase. Creating staff requires Supabase Auth admin invitations; the staff button is a visual entry point and does not yet call an admin API. Order creation, bill calculation/issuance, guest ordering, settings-based discount approvals, uploads, and full offline replay need their dedicated secure server actions before production rollout. RLS and seed users are supplied as a foundation; apply and review policies in a Supabase project before handling customer data.
+The live floor, order lists, staff account creation, table order creation, kitchen ticket actions, task acceptance/completion, menu availability, billing records, staff roster, and audit list are backed by Supabase. Order creation writes its order and lines transactionally through `create_staff_order`; billing issuance, settings-based discount approvals, uploads, and full offline replay still need dedicated secure server actions before production rollout. RLS and seed users are supplied as a foundation; apply and review policies in a Supabase project before handling customer data.
+
+Owners and managers use **Staff → Add staff** to set a staff member's email, password, language, and role. The staff member signs into the same app with those credentials and is routed to the sections allowed for that role. Waiters can create table orders from **Orders → New order**; those orders appear in Kitchen. Housekeeping staff can accept and complete cleaning/maintenance tasks in **Tasks**. Apply `202610280001_staff_accounts_and_orders.sql` before using these workflows. Ensure `SUPABASE_SERVICE_ROLE_KEY` is present for Production and Preview in Vercel, then redeploy.
 
 ## Phase 2: rooms, stays and cash
 
