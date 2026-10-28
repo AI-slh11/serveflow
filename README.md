@@ -33,6 +33,8 @@ The live floor, order lists, staff account creation, table order creation, kitch
 
 Owners and managers use **Staff → Add staff** to set a staff member's email, password, language, and role. The staff member signs into the same app with those credentials and is routed to the sections allowed for that role. Waiters can create table orders from **Orders → New order**; those orders appear in Kitchen. Housekeeping staff can accept and complete cleaning/maintenance tasks in **Tasks**. Apply `202610280001_staff_accounts_and_orders.sql` before using these workflows. Ensure `SUPABASE_SERVICE_ROLE_KEY` is present for Production and Preview in Vercel, then redeploy.
 
+Owners and managers can also choose **Staff → Create sign-up link** to generate a public, single-use onboarding URL bound to the staff email and role. Staff enter their name and choose their own password at `/{locale}/staff/join/{token}`. The invitation expires after seven days if unused; the resulting staff account does not expire. Apply `supabase/migrations/202610280002_public_staff_invites.sql` after the preceding migration. Share invite links privately.
+
 ## Phase 2: rooms, stays and cash
 
 Apply `supabase/migrations/202610260002_rooms_bookings_cash.sql` after the Phase 1 migration. It adds room types and inventory, weekday/weekend/seasonal rates, bookings with a database exclusion constraint against double assignment, booking advances, guest booking requests, folio charges and GST folio invoices, expenses, cash closings, email event records, cancellation refund calculation, and a cash expectation RPC. The room and booking request seed adds six rooms across two types and rate examples.
