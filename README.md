@@ -6,7 +6,7 @@ Mobile-first restaurant service board built with Next.js, TypeScript, Tailwind C
 
 1. Install Node.js 20+ and npm, then run `npm install`.
 2. Create a free project at [supabase.com](https://supabase.com), copy its project URL and anon key into `.env.local` using `.env.example` as a guide.
-3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, including `202610280004_automatic_order_billing_profile_access.sql`.
+3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, through `202610290001_staff_table_and_chef_menu_access.sql`.
 4. Run `supabase/seed.sql` to add 3 sections, 12 tables, categories, and Kerala menu items in English, Malayalam, and Tamil.
 5. For demo logins, set the service role key only in your local environment and run `node scripts/seed-users.mjs`. Demo accounts use `{role}@serveflow.local` and `SEED_PASSWORD`; change those credentials before use.
 6. Run `npm run dev` and open `http://localhost:3000/en` for the public menu and online ordering.
@@ -64,3 +64,5 @@ The public guest site is available at `/{locale}` (for example, `/en`, `/ml`, or
 ## Automatic order bills
 
 Each waiter table order and public online order automatically gets a single GST bill with item snapshots and an invoice number. The **Billing** screen shows items, CGST/SGST, payments and the remaining balance; authorized staff can record full or partial cash, UPI or card payments. Room-service orders linked to a booking are added to the guest folio at check-out instead of creating a second bill. Apply 202610280004_automatic_order_billing_profile_access.sql after the earlier migrations; it also grants signed-in users a self-only staff-profile lookup used during sign-in.
+
+Waiters can add tables with a name/code, section and capacity from **Floor → Add table**. Chefs can add menu dishes from **Menu → Add dish**; owners/managers remain responsible for menu categories, editing, and publishing controls. Apply `202610290001_staff_table_and_chef_menu_access.sql` to enable these insert permissions and audit new table changes.
