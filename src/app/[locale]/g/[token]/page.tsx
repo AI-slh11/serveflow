@@ -1,2 +1,2 @@
 import GuestMenu from '@/features/guest/GuestMenu';
-export default function GuestPage({params}:{params:{locale:string;token:string}}){return <GuestMenu token={params.token} locale={params.locale}/>}
+export default async function GuestPage({params}:{params:Promise<{locale:string;token:string}>}){const {locale,token}=await params;return <GuestMenu token={token} locale={locale}/>}

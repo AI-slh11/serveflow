@@ -1,3 +1,3 @@
 import StaffJoin from '@/features/staff/StaffJoin';
 
-export default function StaffJoinPage({params}:{params:{locale:string;token:string}}){return <StaffJoin token={params.token} locale={params.locale}/>}
+export default async function StaffJoinPage({params}:{params:Promise<{locale:string;token:string}>}){const {locale,token}=await params;return <StaffJoin token={token} locale={locale}/>}

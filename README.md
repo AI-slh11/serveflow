@@ -6,7 +6,7 @@ Mobile-first restaurant service board built with Next.js, TypeScript, Tailwind C
 
 1. Install Node.js 20+ and npm, then run `npm install`.
 2. Create a free project at [supabase.com](https://supabase.com), copy its project URL and anon key into `.env.local` using `.env.example` as a guide.
-3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, through `202610290005_fix_sensitive_change_trigger_record_fields.sql`.
+3. In Supabase SQL Editor, run every migration in `supabase/migrations` in date order, through `202610290006_harden_inventory_billing_operations.sql`.
 4. Run `supabase/seed.sql` to add 3 sections, 12 tables, categories, and Kerala menu items in English, Malayalam, and Tamil.
 5. For demo logins, set the service role key only in your local environment and run `node scripts/seed-users.mjs`. Demo accounts use `{role}@serveflow.local` and `SEED_PASSWORD`; change those credentials before use.
 6. Run `npm run dev` and open `http://localhost:3000/en` for the public menu and online ordering.
@@ -65,6 +65,6 @@ The public guest site is available at `/{locale}` (for example, `/en`, `/ml`, or
 
 Each waiter table order and public online order automatically gets a single GST bill with item snapshots and an invoice number. The **Billing** screen shows items, CGST/SGST, payments and the remaining balance; authorized staff can record full or partial cash, UPI or card payments. Room-service orders linked to a booking are added to the guest folio at check-out instead of creating a second bill. Apply 202610280004_automatic_order_billing_profile_access.sql after the earlier migrations; it also grants signed-in users a self-only staff-profile lookup used during sign-in.
 
-`202610290004_reliable_staff_order_creation.sql` validates waiter orders in a restricted security-definer RPC and keeps order, bill, and table updates atomic. `202610290005_fix_sensitive_change_trigger_record_fields.sql` separates row-shape-specific trigger checks so bill updates do not attempt to read menu-item-only fields.
+`202610290004_reliable_staff_order_creation.sql` validates waiter orders in a restricted security-definer RPC and keeps order, bill, and table updates atomic. `202610290005_fix_sensitive_change_trigger_record_fields.sql` separates row-shape-specific trigger checks so bill updates do not attempt to read menu-item-only fields. `202610290006_harden_inventory_billing_operations.sql` makes wastage, purchase-order receiving/creation, payroll calculation, and tip distribution atomic, validates stock and bill state before applying coupons, and returns clear errors instead of partial success.
 
 Waiters can add tables with a name/code, section and capacity from **Floor → Add table**. Use **Floor → Add section** to create additional sections. If no active section exists yet, **Add table** prompts the waiter to create the first section inline before adding the table. Chefs can add menu categories and dishes from **Menu**; owners/managers retain dish editing and availability controls. Apply `202610290001_staff_table_and_chef_menu_access.sql`, `202610290002_waiter_section_setup.sql`, and `202610290003_chef_menu_category_create.sql` to enable these insert permissions and audit table, section, and category changes.

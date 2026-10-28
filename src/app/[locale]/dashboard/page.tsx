@@ -1,11 +1,12 @@
 import {getTranslations} from 'next-intl/server';
 import Board from '@/features/board/Board';
 
-export default async function Dashboard({params}:{params:{locale:string}}){
+export default async function Dashboard({params}:{params:Promise<{locale:string}>}){
+ const {locale}=await params;
  const t=await getTranslations();
  return <>
   <head><link rel="manifest" href="/manifest.json"/><meta name="theme-color" content="#173c32"/><meta name="viewport" content="width=device-width, initial-scale=1"/></head>
-  <Board locale={params.locale} messages={{
+  <Board locale={locale} messages={{
    app:{name:t('app.name'),subtitle:t('app.subtitle'),today:t('app.today'),search:t('app.search'),signOut:t('app.signOut'),language:t('app.language')},
    nav:{overview:t('nav.overview'),floor:t('nav.floor'),orders:t('nav.orders'),kitchen:t('nav.kitchen'),tasks:t('nav.tasks'),menu:t('nav.menu'),staff:t('nav.staff'),billing:t('nav.billing'),audit:t('nav.audit'),rooms:t('nav.rooms'),bookings:t('nav.bookings'),folio:t('nav.folio'),cash:t('nav.cash'),expenses:t('nav.expenses'),requests:t('nav.requests')},
    dashboard:{title:t('dashboard.goodMorning'),welcome:t('dashboard.welcome'),sales:t('dashboard.sales'),open:t('dashboard.openOrders'),occupied:t('dashboard.occupied'),serve:t('dashboard.avgServe'),pending:t('dashboard.pending'),cash:t('dashboard.cash'),top:t('dashboard.topDishes'),speed:t('dashboard.teamSpeed'),floor:t('dashboard.liveFloor'),view:t('dashboard.viewFloor')},

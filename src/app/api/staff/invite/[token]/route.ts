@@ -2,11 +2,11 @@ import {createHash} from 'node:crypto';
 import {NextResponse} from 'next/server';
 import {createClient} from '@supabase/supabase-js';
 
-export async function GET(_request:Request,{params}:{params:{token:string}}){
+export async function GET(_request:Request,{params}:{params:Promise<{token:string}>}){
  try{
+  const {token}=await params;
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!url||!service)return NextResponse.json({error:'Invitations are not configured.'},{status:503});
-  const token=params.token;
   if(!/^[A-Za-z0-9_-]{40,50}$/.test(token))return NextResponse.json({error:'This invite link is invalid.'},{status:404});
   const hash=createHash('sha256').update(token).digest('hex');
   const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});

@@ -1,2 +1,2 @@
 import StayRequest from '@/features/guest/StayRequest';
-export default function StayPage({params}:{params:{locale:string}}){return <StayRequest locale={params.locale}/>}
+export default async function StayPage({params}:{params:Promise<{locale:string}>}){const {locale}=await params;return <StayRequest locale={locale}/>}

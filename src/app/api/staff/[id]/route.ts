@@ -2,7 +2,7 @@ import {NextResponse} from 'next/server';
 import {createClient} from '@supabase/supabase-js';
 
 const roles=['owner','manager','waiter','chef','housekeeping','front_desk','accountant'] as const;
-type Context={params:{id:string}};
+type Context={params:Promise<{id:string}>};
 
 async function authorize(request:Request){
  const token=request.headers.get('authorization')?.replace(/^Bearer\s+/i,'');
@@ -20,10 +20,11 @@ function authError(error:unknown){const message=error instanceof Error?error.mes
 
 export async function GET(request:Request,{params}:Context){
  try{
+  const {id}=await params;
   const {admin}=await authorize(request);
-  const {data:profile,error}=await admin.from('profiles').select('id,email,full_name,role,language,is_active').eq('id',params.id).maybeSingle();
+  const {data:profile,error}=await admin.from('profiles').select('id,email,full_name,role,language,is_active').eq('id',id).maybeSingle();
   if(error||!profile)return NextResponse.json({error:'Staff profile not found.'},{status:404});
-  const {data:{user},error:authError}=await admin.auth.admin.getUserById(params.id);
+  const {data:{user},error:authError}=await admin.auth.admin.getUserById(id);
   if(authError||!user)return NextResponse.json({error:'Could not load the sign-in email.'},{status:502});
   if(profile.role==='owner'&&user.id!==profile.id)return NextResponse.json({error:'Not authorized.'},{status:403});
   return NextResponse.json({staff:{...profile,email:user.email||profile.email||''}});
@@ -32,8 +33,9 @@ export async function GET(request:Request,{params}:Context){
 
 export async function PATCH(request:Request,{params}:Context){
  try{
+  const {id}=await params;
   const {admin,user:actorUser,actor}=await authorize(request);
-  const {data:current,error:readError}=await admin.from('profiles').select('id,email,full_name,role,language,is_active').eq('id',params.id).maybeSingle();
+  const {data:current,error:readError}=await admin.from('profiles').select('id,email,full_name,role,language,is_active').eq('id',id).maybeSingle();
   if(readError||!current)return NextResponse.json({error:'Staff profile not found.'},{status:404});
   if(current.role==='owner'&&current.id!==actorUser.id)return NextResponse.json({error:'Only an owner may edit their own owner profile.'},{status:403});
   if(current.role==='manager'&&actor.role!=='owner'&&current.id!==actorUser.id)return NextResponse.json({error:'Only an owner can edit a manager profile.'},{status:403});
@@ -52,22 +54,22 @@ export async function PATCH(request:Request,{params}:Context){
   if(current.role==='owner'&&nextRole!=='owner')return NextResponse.json({error:'An owner account cannot be changed to a staff role here.'},{status:400});
   if(current.role!=='owner'&&nextRole==='owner')return NextResponse.json({error:'An owner cannot be assigned from staff editing.'},{status:400});
   if(actor.role==='manager'&&(current.role==='manager'||nextRole==='manager'))return NextResponse.json({error:'Only an owner can manage manager accounts.'},{status:403});
-  if(params.id===actorUser.id&&!isActive)return NextResponse.json({error:'You cannot deactivate your own account.'},{status:400});
-  const {data:{user:authUser},error:authReadError}=await admin.auth.admin.getUserById(params.id);
+  if(id===actorUser.id&&!isActive)return NextResponse.json({error:'You cannot deactivate your own account.'},{status:400});
+  const {data:{user:authUser},error:authReadError}=await admin.auth.admin.getUserById(id);
   if(authReadError||!authUser)return NextResponse.json({error:'Could not load the staff login.'},{status:502});
   const oldEmail=authUser.email||current.email||'';
   const newEmail=email??oldEmail;
   const profileUpdate={full_name:fullName??current.full_name,email:newEmail,role:nextRole,language,is_active:isActive};
-  const {error:profileError}=await admin.from('profiles').update(profileUpdate).eq('id',params.id);
+  const {error:profileError}=await admin.from('profiles').update(profileUpdate).eq('id',id);
   if(profileError)return NextResponse.json({error:profileError.message},{status:400});
   const authUpdate:any={};
   if(email!==undefined&&newEmail!==oldEmail){authUpdate.email=newEmail;authUpdate.email_confirm=true;}
   if(password)authUpdate.password=password;
   if(Object.keys(authUpdate).length){
-   const {error:updateError}=await admin.auth.admin.updateUserById(params.id,authUpdate);
-   if(updateError){await admin.from('profiles').update({full_name:current.full_name,email:current.email||oldEmail,role:current.role,language:current.language,is_active:current.is_active}).eq('id',params.id);return NextResponse.json({error:updateError.message},{status:400});}
+   const {error:updateError}=await admin.auth.admin.updateUserById(id,authUpdate);
+   if(updateError){await admin.from('profiles').update({full_name:current.full_name,email:current.email||oldEmail,role:current.role,language:current.language,is_active:current.is_active}).eq('id',id);return NextResponse.json({error:updateError.message},{status:400});}
   }
-  await admin.from('audit_log').insert({actor_id:actorUser.id,action:'update_staff_profile',entity_type:'profiles',entity_id:params.id,old_data:{full_name:current.full_name,email:oldEmail,role:current.role,language:current.language,is_active:current.is_active},new_data:{full_name:profileUpdate.full_name,email:newEmail,role:nextRole,language,is_active:isActive,password_changed:!!password},created_by:actorUser.id});
-  return NextResponse.json({staff:{...profileUpdate,id:params.id}});
+  await admin.from('audit_log').insert({actor_id:actorUser.id,action:'update_staff_profile',entity_type:'profiles',entity_id:id,old_data:{full_name:current.full_name,email:oldEmail,role:current.role,language:current.language,is_active:current.is_active},new_data:{full_name:profileUpdate.full_name,email:newEmail,role:nextRole,language,is_active:isActive,password_changed:!!password},created_by:actorUser.id});
+  return NextResponse.json({staff:{...profileUpdate,id}});
  }catch(error){return authError(error)}
 }
